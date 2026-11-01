@@ -1,6 +1,6 @@
 # SQL Optimization Patterns
 
-An agent skill for safe SQL query diagnosis, EXPLAIN analysis, index recommendations, and database health reviews. Works with PostgreSQL, MySQL, and MariaDB.
+An agent skill for safe SQL query diagnosis, EXPLAIN analysis, index recommendations, and database health reviews. Works with PostgreSQL, MySQL, MariaDB, and SQL Server.
 
 This is not a tutorial or a library — it's an **operational protocol** that tells an AI agent *how to optimize SQL without breaking things*, paired with ready-to-use reference templates and diagnostic scripts.
 
@@ -25,6 +25,9 @@ scripts/
   postgresql/               — health-check, index-audit, security-audit, performance-review
   mysql/                    — health-check, index-audit, security-audit, performance-review
   mariadb/                  — health-check, index-audit, security-audit, performance-review
+  sqlserver/                — health-check, index-audit, security-audit, performance-review
+tests/
+  sqlserver/                — local validation harness (not part of the installable skill)
 ```
 
 **Three layers, each with a clear job:**
@@ -92,9 +95,17 @@ mysql -h localhost -u readonly -p mydb < scripts/mysql/index-audit.sql
 
 # MariaDB
 mysql -h localhost -u readonly -p mydb < scripts/mariadb/security-audit.sql
+
+# SQL Server (run in the target database; -W -s"|" gives one parseable row per line)
+sqlcmd -S myserver -d mydb -E -W -s"|" -i scripts/sqlserver/performance-review.sql
 ```
 
-All scripts are **L0 (read-only)** — they never modify data. They require a role with access to metadata views (`pg_stat_*`, `information_schema`, `performance_schema`).
+All scripts are **L0 (read-only)** — they never modify data. They require a role with access to metadata views (`pg_stat_*`, `information_schema`, `performance_schema`, SQL Server DMVs via `VIEW SERVER STATE` / `VIEW DATABASE STATE`).
+
+SQL Server notes:
+- Sections are separated by `GO`, so a section that fails (permissions, version, Azure) does not abort the rest. `GO` is understood by sqlcmd and SSMS, not by drivers: through an MCP tool or a driver, send each batch between `GO` lines separately.
+- `sqlcmd -C` trusts the server certificate without validating it. Use it only against a local development instance; elsewhere configure a trusted certificate.
+- `tests/sqlserver/` contains the harness used to validate the scripts on a throwaway local database (see its README).
 
 ## Safety Model
 
@@ -115,7 +126,8 @@ The agent will **never execute L2+ changes without asking first**.
 Beyond risk levels, the protocol includes several layers of protection:
 
 - **EXPLAIN ANALYZE restricted to SELECT** — `EXPLAIN ANALYZE` executes the statement it analyzes. The skill explicitly forbids using it on INSERT/UPDATE/DELETE to prevent accidental data mutation, and documents that MySQL has no transaction-based guard for this.
-- **Environment verification** — The agent programmatically confirms whether it's connected to a primary or replica (`pg_is_in_recovery()`, `SHOW REPLICA STATUS`) rather than trusting labels alone.
+- **Environment verification** — The agent programmatically confirms whether it's connected to a primary or replica (`pg_is_in_recovery()`, `SHOW REPLICA STATUS`, `DATABASEPROPERTYEX(..., 'Updateability')`) rather than trusting labels alone. On SQL Server it also reads the edition and compatibility level, which decide what may be proposed (for example, no `ONLINE = ON` index builds on Standard).
+- **Honest timeouts** — SQL Server has no server-side statement timeout; the protocol says so and relies on the client timeout plus `SET XACT_ABORT ON` and `SET LOCK_TIMEOUT`.
 - **Business context before action** — The protocol requires understanding *why* a query exists before proposing changes. Optimizing without context can silently break application logic.
 - **Schema freshness gate** — Before executing any approved change, the agent re-checks that the schema hasn't changed since the initial analysis (migrations, other team members, CI).
 - **Mandatory rollback plans** — Every L2+ proposal includes the exact SQL to reverse the change, the condition that triggers rollback, and a verification query.
@@ -137,8 +149,9 @@ If [Google's MCP Toolbox for Databases](https://googleapis.github.io/genai-toolb
 | PostgreSQL | 4 scripts | Full coverage | 12+ (some features 14+) |
 | MySQL | 4 scripts | Full coverage | 8.0+ |
 | MariaDB | 4 scripts | Full coverage | 10.5+ |
+| SQL Server | 4 scripts | Full coverage | 2016+ (Query Store); Azure SQL Database / Managed Instance where noted |
 
-MariaDB has dedicated scripts — do not use MySQL scripts against MariaDB or vice versa.
+MariaDB has dedicated scripts — do not use MySQL scripts against MariaDB or vice versa. The SQL Server scripts do not target Azure Synapse or Microsoft Fabric.
 
 ## Contributing
 
