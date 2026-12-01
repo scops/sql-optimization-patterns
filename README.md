@@ -30,6 +30,8 @@ scripts/
   mysql/                    — health-check, index-audit, security-audit, performance-review
   mariadb/                  — health-check, index-audit, security-audit, performance-review
   sqlserver/                — health-check, index-audit, security-audit, performance-review
+assets/
+  audit-report-template.md  — Report format for health checks and audits: severity scale, evidence, stable finding IDs
 tests/                      — validation harnesses, one per engine (not part of the installable skill)
 evals/                      — behavior evals for the protocol (not part of the installable skill)
 ```
@@ -39,6 +41,8 @@ evals/                      — behavior evals for the protocol (not part of the
 1. **SKILL.md** (protocol) — When, why, and how to act. Always loaded. Controls safety and phase routing.
 2. **references/** (engine guides and templates) — The agent opens the guide for the engine it finds, and the SQL templates for the phase it is in. Nothing about SQL Server is loaded to work on PostgreSQL.
 3. **scripts/** (diagnostics) — Run as-is. Self-contained L0 read-only SQL. Labeled output sections for structured parsing.
+
+Audits are delivered with the template in `assets/`: findings sorted by severity, each one quoting the script rows it rests on, with stable IDs so that the next audit can say what is new, resolved or persisting. [`evals/files/postgresql-audit/example-report.md`](evals/files/postgresql-audit/example-report.md) is a report an agent wrote with it from the script output in the same folder.
 
 ## Installation
 
