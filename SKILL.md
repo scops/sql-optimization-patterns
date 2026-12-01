@@ -11,7 +11,7 @@ This protocol is tool-agnostic. Execute discovery and diagnostic queries through
 
 ## How This Skill Is Organized
 
-`SKILL.md` (this file) is the protocol that is the same on every engine: risk levels, stop conditions, phases, delivery format. Everything that differs per engine lives in one guide per engine, and the SQL templates live in topic references. Load only what the current request needs.
+`SKILL.md` (this file) is the protocol that is the same on every engine: risk levels, stop conditions, phases, delivery format. Everything that differs per engine lives in one guide per engine, and the SQL templates live in topic references. The report template for audits is in `assets/`. Load only what the current request needs.
 
 **Engine guides — read the one for your engine as soon as Phase 0 identifies it, before running anything else.** They hold the environment checks, the safe way to obtain a plan, the timeout guard, the lock behavior of each DDL statement and the pre-DDL checks. These differ enough between engines that a statement that is safe on one executes or blocks on another.
 
@@ -67,9 +67,9 @@ Not every request needs the full protocol. Route by request type:
 | Fix proposal | 0, 1, 2, 3, 4, 5 | discovery-queries, explain-cheatsheet, fix-patterns | "Fix this slow query" |
 | Periodic review | 0, 1 (batch), 2 (batch), 3, 5 | scripts/health-check + performance-review + index-audit, fix-patterns | "Monthly performance review" |
 | Index design advice | 0, 1, 2B, 3 | discovery-queries, scripts/index-audit, fix-patterns | "Should I add an index for X?" |
-| Health check | 0 | scripts/health-check | "How's the database doing?" |
-| Security review | 0 | scripts/security-audit | "Audit database security" |
-| Index audit | 0, 1 | scripts/index-audit | "Find unused or redundant indexes" |
+| Health check | 0, 5 | scripts/health-check, assets/audit-report-template | "How's the database doing?" |
+| Security review | 0, 5 | scripts/security-audit, assets/audit-report-template | "Audit database security" |
+| Index audit | 0, 1, 5 | scripts/index-audit, assets/audit-report-template | "Find unused or redundant indexes" |
 
 When in doubt, run all phases. The cost of extra diagnosis is low; the cost of a wrong change is high.
 
@@ -82,7 +82,7 @@ Classify every action before executing it. Never escalate without explicit user 
 | L0 | Read-only inspection | EXPLAIN, schema queries, statistics views, the diagnostic scripts | None / safe | Proceed freely |
 | L1 | Advisory (no DB change) | Query rewrite suggestions, app-code changes | N/A | Proceed freely |
 | L2 | Additive DDL | CREATE INDEX, CREATE VIEW, CREATE MATERIALIZED VIEW | DROP reverses it, but creation may lock/load | User approval before execution |
-| L3 | Mutative DDL | ALTER TABLE, DROP INDEX, repartition, REINDEX / index rebuild | Difficult/impossible to undo cleanly | User approval + rollback plan required |
+| L3 | Mutative DDL and access changes | ALTER TABLE, DROP INDEX, repartition, REINDEX / index rebuild; GRANT / REVOKE, role or login attribute changes | Difficult/impossible to undo cleanly, or breaks whatever relied on the old state | User approval + rollback plan required |
 | L4 | DML / Data mutation | UPDATE, DELETE, bulk migration, VACUUM FULL | Data loss possible | User approval + backup confirmation + staging validation required |
 
 The engine guide classifies the actions that only exist on that engine (plan forcing, statistics updates, hints).
@@ -389,6 +389,16 @@ RISKS & NOTES:
 
 NEXT REVIEW: [suggested date]
 ```
+
+#### For health checks and audits, deliver:
+
+When the request is a health check, an index audit, a security audit or a performance review built from the diagnostic scripts, write the report with `assets/audit-report-template.md`. Read the template before writing: its header explains the severity scale and the rules, and its headings are fixed so that two audits of the same database can be compared.
+
+What makes an audit report trustworthy:
+- **Severity describes the impact on this system**, not the category of the finding, and every finding quotes the script rows it rests on.
+- **Empty is not healthy.** A section with no rows goes under Coverage Limits unless its source was verified active.
+- **Finding IDs are stable** (`IDX-DUPLICATE:public.orders.idx_orders_date_dup`), so the next audit can say what is new, resolved or persisting.
+- **Every change in it is a proposal** with its risk level, approval, rollback and verification.
 
 ## Boundaries — What This Skill Does NOT Do
 

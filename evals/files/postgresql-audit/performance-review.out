@@ -1,0 +1,29 @@
+section|note
+query_stats_note|pg_stat_statements is installed. Use references/monitoring-queries.md for query-level review templates.
+section|schemaname|table_name|seq_scan|idx_scan|seq_scan_pct|seq_tup_read|avg_rows_per_seq_scan|live_rows|table_size
+seq_scan_dominance|public|events|17|0|100.0|480000|28235|30000|1616 kB
+seq_scan_dominance|public|orders|7|0|100.0|60000|8571|60000|3640 kB
+section|schemaname|table_name|total_reads|total_writes|write_to_read_ratio|index_count
+write_read_ratio|public|orders|60000|60000|1.000|6
+write_read_ratio|public|events|480000|30000|0.063|2
+write_read_ratio|public|products|2|20000|10000.000|2
+write_read_ratio|public|customers|60003|20000|0.333|2
+write_read_ratio|public|bloat_demo|5000|15000|3.000|1
+write_read_ratio|public|stale_demo|4000|14000|3.500|1
+section|setting_name|current_value|unit|guidance
+config_review|checkpoint_completion_target|0.9||Recommend 0.9
+config_review|default_statistics_target|100||Higher = better estimates, slower ANALYZE
+config_review|effective_cache_size|524288|8kB|Recommend ~50-75% of total RAM
+config_review|effective_io_concurrency|1||Use 200 for SSD storage
+config_review|maintenance_work_mem|65536|kB|Higher = faster VACUUM/CREATE INDEX
+config_review|max_connections|100||
+config_review|max_parallel_workers|8||
+config_review|max_parallel_workers_per_gather|2||Enable parallelism for large scans
+config_review|max_wal_size|1024|MB|
+config_review|min_wal_size|80|MB|
+config_review|random_page_cost|4||Use 1.1-1.5 for SSD storage
+config_review|shared_buffers|16384|8kB|Recommend ~25% of total RAM
+config_review|wal_buffers|512|8kB|Usually auto-tuned; -1 = auto
+config_review|work_mem|4096|kB|Low values cause disk sorts; high values risk OOM with many connections
+section|checkpoints_timed|checkpoints_requested|requested_pct|buffers_at_checkpoint|buffers_cleaned|bgwriter_stops|buffers_allocated
+checkpoint_activity|0|1|100.0|7448 kB|0 bytes|0|31 MB

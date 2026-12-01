@@ -1,0 +1,44 @@
+section|schemaname|table_name|table_size|total_index_size|index_to_table_pct|index_count|seq_scan|idx_scan|idx_scan_pct
+index_overview|public|orders|3640 kB|8192 kB|225.1|6|7|0|0.0
+index_overview|public|customers|1576 kB|1832 kB|116.2|2|2|60003|100.0
+index_overview|public|products|872 kB|1504 kB|172.5|2|2|2|50.0
+index_overview|public|events|1616 kB|672 kB|41.6|2|17|0|0.0
+index_overview|public|bloat_demo|1848 kB|352 kB|19.0|1|1|1|50.0
+index_overview|public|stale_demo|1728 kB|328 kB|19.0|1|1|1|50.0
+index_overview|public|rls_demo|0 bytes|8192 bytes|0|1|1|0|0.0
+section|schemaname|table_name|index_name|index_size|index_size_bytes|times_used
+unused_indexes|public|orders|idx_orders_customer_date|2472 kB|2531328|0
+unused_indexes|public|orders|idx_orders_customer|1336 kB|1368064|0
+unused_indexes|public|orders|idx_orders_date|1328 kB|1359872|0
+unused_indexes|public|orders|idx_orders_date_dup|1328 kB|1359872|0
+unused_indexes|public|orders|idx_orders_status_unused|400 kB|409600|0
+unused_indexes|public|events|idx_events_kind_invalid|0 bytes|0|0
+section|unused_count|total_wasted_size
+unused_index_total|6|6864 kB
+section|schemaname|table_name|index_name|index_size|times_used|idx_tup_read|idx_tup_fetch
+rarely_used_indexes|public|products|products_sku_unique|1048 kB|2|2|2
+rarely_used_indexes|public|customers|idx_customers_email|1376 kB|3|3|3
+section|table_name|index_a|index_b|size_a|size_b|def_a|def_b
+duplicate_indexes|orders|idx_orders_date|idx_orders_date_dup|1328 kB|1328 kB|CREATE INDEX idx_orders_date ON public.orders USING btree (order_date)|CREATE INDEX idx_orders_date_dup ON public.orders USING btree (order_date)
+section|table_name|shorter_index|longer_index|shorter_size|shorter_def|longer_def
+overlapping_indexes|orders|idx_orders_customer|idx_orders_customer_date|1336 kB|CREATE INDEX idx_orders_customer ON public.orders USING btree (customer_id)|CREATE INDEX idx_orders_customer_date ON public.orders USING btree (customer_id, order_date)
+section|schemaname|tablename|indexname|index_size|indexdef
+invalid_indexes|public|events|idx_events_kind_invalid|0 bytes|CREATE UNIQUE INDEX idx_events_kind_invalid ON public.events USING btree (kind)
+section|schemaname|table_name|seq_scan|seq_tup_read|avg_rows_per_seq_scan|idx_scan|live_rows|table_size
+missing_index_candidates|public|events|17|480000|28235|0|30000|1616 kB
+section|schemaname|table_name|table_size|indexes_size|index_to_table_pct|index_count
+over_indexed_tables|public|orders|3640 kB|8192 kB|225.1|6
+over_indexed_tables|public|customers|1576 kB|1832 kB|116.2|2
+section|schemaname|table_name|inserts|updates|deletes|total_writes|hot_updates|hot_update_pct|index_count
+write_heavy_tables|public|orders|60000|0|0|60000|0|0|6
+write_heavy_tables|public|events|30000|0|0|30000|0|0|2
+write_heavy_tables|public|products|20000|0|0|20000|0|0|2
+write_heavy_tables|public|customers|20000|0|0|20000|0|0|2
+write_heavy_tables|public|bloat_demo|10000|5000|0|15000|0|0.0|1
+write_heavy_tables|public|stale_demo|10000|4000|0|14000|0|0.0|1
+section|schema|table_name|index_name|actual_size|estimated_needed|bloat_pct|bloat_size
+btree_bloat_estimate|public|customers|idx_customers_email|1376 kB|680 kB|50.6|696 kB
+btree_bloat_estimate|public|products|products_sku_unique|1048 kB|375 kB|64.2|673 kB
+btree_bloat_estimate|public|customers|customers_pkey|456 kB|281 kB|38.3|175 kB
+btree_bloat_estimate|public|bloat_demo|bloat_demo_pkey|352 kB|188 kB|46.7|165 kB
+btree_bloat_estimate|public|stale_demo|stale_demo_pkey|328 kB|188 kB|42.8|141 kB
