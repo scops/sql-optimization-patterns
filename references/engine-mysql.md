@@ -53,6 +53,16 @@ EXPLAIN ANALYZE <SELECT query>;
 - State the algorithm explicitly (`ALGORITHM=INPLACE, LOCK=NONE` or `ALGORITHM=INSTANT`) so that the statement fails instead of silently falling back to a table copy.
 - On replicas the same DDL is replayed: assess replication lag for large tables.
 
+## Testing an Index Removal
+
+Before dropping an index, make it invisible: the optimizer stops using it, but it is still maintained, so putting it back is instant and needs no rebuild.
+
+```sql
+ALTER TABLE <table> ALTER INDEX <index> INVISIBLE;   -- rollback: ... ALTER INDEX <index> VISIBLE
+```
+
+It is still a change to how production queries run — treat it as L3 with approval — but it turns "we think this index is unused" into something observed over a full business cycle before the `DROP INDEX`.
+
 ## Freshness Gate
 
 ```sql
