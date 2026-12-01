@@ -52,7 +52,7 @@ ROLLBACK;
 | REINDEX | ShareLock | Yes | No | REINDEX CONCURRENTLY (PG 12+) |
 | VACUUM FULL | AccessExclusiveLock | Yes | Yes | Regular VACUUM (non-blocking) |
 
-`VACUUM FULL` rewrites the table and is L4; `ANALYZE <table>` only refreshes statistics.
+`VACUUM FULL` rewrites the table under an exclusive lock and is L4. Plain `VACUUM` and `ANALYZE <table>` change no data and take no blocking lock: they are L1 maintenance, but they cost I/O and plans may change after an `ANALYZE`, so on production they are for the DBA to run, not something to do in passing.
 
 ## Pre-DDL Checks
 
