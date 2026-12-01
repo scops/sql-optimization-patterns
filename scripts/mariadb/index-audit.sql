@@ -143,8 +143,7 @@ SELECT
     'full_scan_tables' AS section,
     table_name,
     rows_read AS total_rows_read,
-    rows_changed AS total_rows_changed,
-    pages_read_from_disk AS pages_read_from_disk
+    rows_changed AS total_rows_changed
 FROM information_schema.TABLE_STATISTICS
 WHERE table_schema = DATABASE()
 ORDER BY rows_read DESC

@@ -106,8 +106,6 @@ SELECT
     CASE WHEN rows_read > 0
          THEN ROUND(rows_changed / rows_read, 2)
          ELSE rows_changed END AS write_to_read_ratio,
-    pages_accessed,
-    pages_read_from_disk,
     (SELECT COUNT(DISTINCT index_name)
      FROM information_schema.statistics s
      WHERE s.table_schema = DATABASE() AND s.table_name = ts.table_name) AS index_count
@@ -176,7 +174,12 @@ SELECT
      WHERE VARIABLE_NAME = 'INNODB_ROWS_UPDATED') AS rows_updated,
     (SELECT VARIABLE_VALUE
      FROM information_schema.GLOBAL_STATUS
-     WHERE VARIABLE_NAME = 'INNODB_ROWS_DELETED') AS rows_deleted;
+     WHERE VARIABLE_NAME = 'INNODB_ROWS_DELETED') AS rows_deleted,
+    CASE WHEN EXISTS (SELECT 1 FROM information_schema.GLOBAL_STATUS
+                      WHERE VARIABLE_NAME = 'INNODB_ROWS_READ')
+         THEN ''
+         ELSE 'Innodb_rows_* counters do not exist on this version: use handler_stats (health-check) and table_io instead'
+    END AS note;
 
 SELECT
     'innodb_log_waits' AS section,
