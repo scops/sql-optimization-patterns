@@ -144,6 +144,7 @@ for LVL in 100 "$NATIVE"; do
     expect "$I" "^duplicate_indexes\|dbo\|Orders\|IX_Orders_OrderDate\|IX_Orders_OrderDate_Dup\|" "index: duplicate index (P4)"
     expect "$I" "^fk_without_index\|dbo\|Orders\|FK_Orders_Customers\|CustomerID\|" "index: FK without index (P1)"
     expect_not "$I" "^fk_without_index\|dbo\|(OrderLines|CustomerStats)\|"  "index: indexed FKs not flagged (control)"
+    expect "$I" "^fk_without_index\|dbo\|OrderNotes\|.*\(\[Order ID\]\)" "index: candidate DDL quotes column names"
     expect "$I" "^missing_index_suggestions\|dbo\|Orders\|\[CustomerID\]"  "index: missing-index DMV suggestion with NAIVE warning"
 
     if awk -F'|' '$1 ~ /^(qs_)?plan_warnings$/ && /Email = @Email/ && $5 == 1 {f=1} END {exit !f}' "$P"; then

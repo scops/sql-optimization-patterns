@@ -88,6 +88,14 @@ CREATE TABLE dbo.CustomerStats (
     LoginCount int NOT NULL,
     LastLogin  datetime2(0) NOT NULL
 );
+
+-- FK column whose name needs quoting: the candidate DDL must quote it
+CREATE TABLE dbo.OrderNotes (
+    OrderNoteID int IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderNotes PRIMARY KEY,
+    [Order ID]  int NOT NULL
+        CONSTRAINT FK_OrderNotes_Orders REFERENCES dbo.Orders (OrderID),
+    Note        varchar(200) NOT NULL
+);
 GO
 
 -- P3: deep pagination with ROW_NUMBER (the pre-OFFSET idiom)
