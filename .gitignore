@@ -20,5 +20,5 @@ Thumbs.db
 .claude/
 .serena/
 
-# Test outputs (contain local host/login names)
-tests/sqlserver/output/
+# Test outputs (may contain local host/login names)
+tests/*/output/
