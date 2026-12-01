@@ -6,6 +6,7 @@
 -- Run:  sqlcmd -S localhost -E -C -b -d SkillTest -i 04-reference-snippets.sql
 -- =============================================================================
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;   -- the classic sqlcmd defaults to OFF
 SET XACT_ABORT ON;
 IF DB_NAME() <> N'SkillTest'
     RAISERROR(N'04-reference-snippets.sql must run in SkillTest.', 16, 1);
@@ -209,6 +210,19 @@ EXEC sys.sp_executesql
 EXEC sys.sp_executesql
     N'SELECT CustomerID AS t4_customer FROM dbo.Customers WHERE Email = @Email',
     N'@Email varchar(200)', @Email = 'customer42@example.com';
+
+-- Query Store captures plans asynchronously: wait (up to 10 s) for both statements
+DECLARE @tries int = 0;
+WHILE @tries < 20 AND (
+    SELECT COUNT(DISTINCT qt.query_text_id)
+    FROM sys.query_store_query_text qt
+    JOIN sys.query_store_query q ON q.query_text_id = qt.query_text_id
+    JOIN sys.query_store_plan p ON p.query_id = q.query_id
+    WHERE qt.query_sql_text LIKE '(@Email %varchar(200))%t4[_]customer%') < 2
+BEGIN
+    WAITFOR DELAY '00:00:00.500';
+    SET @tries += 1;
+END;
 
 DECLARE @bad int, @good int;
 SELECT @bad = MAX(CASE WHEN p.query_plan LIKE '%PlanAffectingConvert%ConvertIssue="Seek Plan"%' THEN 1 ELSE 0 END)

@@ -176,15 +176,17 @@ ORDER BY table_name;
 
 SELECT
     'current_connection_ssl' AS section,
-    @@ssl_cipher AS current_cipher,
-    CASE WHEN COALESCE(@@ssl_cipher, '') != '' THEN 'encrypted' ELSE 'UNENCRYPTED' END AS status;
+    VARIABLE_VALUE AS current_cipher,
+    CASE WHEN COALESCE(VARIABLE_VALUE, '') != '' THEN 'encrypted' ELSE 'UNENCRYPTED' END AS status
+FROM information_schema.SESSION_STATUS
+WHERE VARIABLE_NAME = 'SSL_CIPHER';
 
 SELECT
     'ssl_config' AS section,
     @@require_secure_transport AS require_ssl,
     @@ssl_ca AS ca_file,
     @@ssl_cert AS cert_file,
-    @@ssl_cipher AS current_cipher,
+    @@ssl_cipher AS configured_ciphers,
     @@tls_version AS tls_versions;
 
 SELECT

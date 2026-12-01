@@ -165,18 +165,22 @@ LIMIT 15;
 -- ---------------------------------------------------------------------------
 -- 6. MISSING INDEX CANDIDATES (queries doing full table scans)
 -- ---------------------------------------------------------------------------
--- Tables with high full-scan activity (from performance_schema)
+-- Tables with high full-scan activity (from performance_schema).
+-- Rows read without any index are recorded with index_name NULL.
 SELECT
     'full_scan_tables' AS section,
     object_name AS table_name,
-    count_read AS total_read_ops,
-    count_fetch AS fetch_ops_no_index,
-    ROUND(100.0 * count_fetch / GREATEST(count_read, 1), 1) AS full_scan_pct
-FROM performance_schema.table_io_waits_summary_by_table
+    SUM(count_read) AS total_read_ops,
+    SUM(CASE WHEN index_name IS NULL THEN count_read ELSE 0 END) AS read_ops_no_index,
+    ROUND(100.0 * SUM(CASE WHEN index_name IS NULL THEN count_read ELSE 0 END)
+          / GREATEST(SUM(count_read), 1), 1) AS full_scan_pct
+FROM performance_schema.table_io_waits_summary_by_index_usage
 WHERE object_schema = DATABASE()
-  AND count_read > 100
-  AND count_fetch > count_read * 0.5  -- more than 50% are full scans
-ORDER BY count_fetch DESC
+GROUP BY object_name
+HAVING SUM(count_read) > 100
+   AND SUM(CASE WHEN index_name IS NULL THEN count_read ELSE 0 END)
+       > SUM(count_read) * 0.5  -- more than 50% of the rows read without an index
+ORDER BY read_ops_no_index DESC
 LIMIT 15;
 
 -- Queries causing full table scans (from events_statements)

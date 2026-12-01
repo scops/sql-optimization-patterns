@@ -79,7 +79,9 @@ WHERE table_schema = DATABASE()
 ORDER BY (data_length + index_length) DESC
 LIMIT 20;
 
--- Fragmented tables (>20% free space in data file)
+-- Fragmented tables (>20% free space in data file).
+-- InnoDB preallocates extents, so every table of a few MB reports about 4 MB of
+-- data_free; the 10 MB floor keeps that baseline out of the results.
 SELECT
     'fragmented_tables' AS section,
     table_name,
@@ -90,7 +92,7 @@ SELECT
 FROM information_schema.tables
 WHERE table_schema = DATABASE()
   AND table_type = 'BASE TABLE'
-  AND data_free > 1048576          -- >1MB free
+  AND data_free > 10485760         -- >10MB free
   AND data_length > 0
   AND (100.0 * data_free / data_length) > 20
 ORDER BY data_free DESC;

@@ -219,11 +219,15 @@ ORDER BY table_name;
 -- ---------------------------------------------------------------------------
 -- 9. SSL/TLS CONNECTION STATUS
 -- ---------------------------------------------------------------------------
--- Check current connection encryption
+-- Check current connection encryption. The session status Ssl_cipher holds
+-- the cipher negotiated by this connection (empty when it is not encrypted);
+-- the system variable ssl_cipher is only the server's configured cipher list.
 SELECT
     'current_connection_ssl' AS section,
-    @@ssl_cipher AS current_cipher,
-    CASE WHEN @@ssl_cipher != '' THEN 'encrypted' ELSE 'UNENCRYPTED' END AS status;
+    VARIABLE_VALUE AS current_cipher,
+    CASE WHEN VARIABLE_VALUE != '' THEN 'encrypted' ELSE 'UNENCRYPTED' END AS status
+FROM performance_schema.session_status
+WHERE VARIABLE_NAME = 'Ssl_cipher';
 
 -- SSL configuration
 SELECT
@@ -231,7 +235,7 @@ SELECT
     @@require_secure_transport AS require_ssl,
     @@ssl_ca AS ca_file,
     @@ssl_cert AS cert_file,
-    @@ssl_cipher AS current_cipher,
+    @@ssl_cipher AS configured_ciphers,
     @@tls_version AS tls_versions;
 
 -- Users that require SSL

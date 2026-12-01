@@ -25,6 +25,7 @@
 --   9. Replica / High-Availability Status (if applicable)
 -- =============================================================================
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;                         -- required by XML methods; the classic sqlcmd defaults to OFF
 SET LOCK_TIMEOUT 5000;                            -- never queue behind in-flight DDL
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; -- point-in-time metadata, no blocking
 GO

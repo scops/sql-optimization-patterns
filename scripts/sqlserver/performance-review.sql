@@ -39,6 +39,7 @@
 --  13. Suggested View Candidates
 -- =============================================================================
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;                         -- required by XML methods; the classic sqlcmd defaults to OFF
 SET LOCK_TIMEOUT 5000;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 GO

@@ -127,7 +127,10 @@ SELECT
          ELSE count_write END AS write_to_read_ratio,
     ROUND(sum_timer_read / 1e12, 2) AS read_sec,
     ROUND(sum_timer_write / 1e12, 2) AS write_sec,
-    count_fetch AS full_scans,
+    (SELECT COALESCE(SUM(iu.count_read), 0)
+     FROM performance_schema.table_io_waits_summary_by_index_usage iu
+     WHERE iu.object_schema = t.object_schema AND iu.object_name = t.object_name
+       AND iu.index_name IS NULL) AS rows_read_no_index,
     (SELECT COUNT(DISTINCT index_name)
      FROM information_schema.statistics s
      WHERE s.table_schema = DATABASE() AND s.table_name = t.object_name) AS index_count
