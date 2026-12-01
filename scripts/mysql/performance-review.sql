@@ -37,6 +37,7 @@ SELECT
     SUM_NO_INDEX_USED AS no_index_used
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND DIGEST_TEXT IS NOT NULL
 ORDER BY SUM_TIMER_WAIT DESC
 LIMIT 20;
@@ -54,6 +55,7 @@ SELECT
     SUM_ROWS_SENT AS rows_sent
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND COUNT_STAR > 5
   AND DIGEST_TEXT IS NOT NULL
 ORDER BY AVG_TIMER_WAIT DESC
@@ -72,6 +74,7 @@ SELECT
     ROUND(SUM_ROWS_SENT / GREATEST(COUNT_STAR, 1), 1) AS avg_rows_per_call
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND DIGEST_TEXT IS NOT NULL
 ORDER BY COUNT_STAR DESC
 LIMIT 20;
@@ -90,6 +93,7 @@ SELECT
     ROUND(SUM_TIMER_WAIT / 1e12, 2) AS total_sec
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND (SUM_NO_INDEX_USED > 0 OR SUM_NO_GOOD_INDEX_USED > 0)
   AND DIGEST_TEXT IS NOT NULL
 ORDER BY SUM_ROWS_EXAMINED DESC
@@ -109,6 +113,7 @@ SELECT
     ROUND(SUM_TIMER_WAIT / 1e12, 2) AS total_sec
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND SUM_CREATED_TMP_DISK_TABLES > 0
   AND DIGEST_TEXT IS NOT NULL
 ORDER BY SUM_CREATED_TMP_DISK_TABLES DESC
@@ -237,6 +242,7 @@ SELECT
     ROUND(SUM_TIMER_WAIT / 1e12, 2) AS total_sec
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND DIGEST_TEXT LIKE '%JOIN%'
   AND COUNT_STAR > 50
   AND DIGEST_TEXT IS NOT NULL

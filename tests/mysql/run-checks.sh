@@ -130,6 +130,13 @@ expect "$P" "^top_by_total_time\|[0-9a-f]+\|"                             "perf:
 expect "$P" "^top_by_mean_time\|"                                         "perf: top queries by mean time"
 expect "$P" "^top_by_calls\|SELECT [^|]*order_id[^|]* JOIN .customers.[^|]*\|60\|" "perf: top queries by calls"
 expect "$P" "^full_scan_queries\|SELECT COUNT \( \* \) FROM [^|]*payload_size. > \?\|10\|10\|" "perf: full-scan query (P5)"
+# The scripts' own statements must not come back as findings
+if cat "$I" "$P" | grep -E '^(top_by_total_time|top_by_mean_time|top_by_calls|full_scan_queries|disk_temp_queries|view_candidates)\|' \
+        | grep -qE 'AS `section`|performance_schema|information_schema'; then
+    fail "digest sections exclude the audit's own statements (control)"
+else
+    pass "digest sections exclude the audit's own statements (control)"
+fi
 expect "$P" "^table_io\|orders\|"                                         "perf: table I/O"
 expect "$P" "^slow_query_config\|"                                        "perf: slow query log status"
 expect "$P" "^config_review\|innodb_buffer_pool_size\|"                   "perf: configuration review"
