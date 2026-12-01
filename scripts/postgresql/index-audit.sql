@@ -137,14 +137,16 @@ ORDER BY a.indrelid::regclass::text, pg_relation_size(a.indexrelid) DESC;
 -- Safe to drop and retry.
 SELECT
     'invalid_indexes' AS section,
-    schemaname,
-    tablename,
-    indexname,
-    pg_size_pretty(pg_relation_size(indexname::regclass)) AS index_size,
-    indexdef
-FROM pg_indexes
-JOIN pg_index ON pg_index.indexrelid = (schemaname || '.' || indexname)::regclass
-WHERE NOT pg_index.indisvalid;
+    n.nspname AS schemaname,
+    ct.relname AS tablename,
+    ci.relname AS indexname,
+    pg_size_pretty(pg_relation_size(ci.oid)) AS index_size,
+    pg_get_indexdef(ci.oid) AS indexdef
+FROM pg_index i
+JOIN pg_class ci ON ci.oid = i.indexrelid
+JOIN pg_class ct ON ct.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = ci.relnamespace
+WHERE NOT i.indisvalid;
 
 -- ---------------------------------------------------------------------------
 -- 7. MISSING INDEX CANDIDATES (high seq scan on large tables)
