@@ -1,0 +1,83 @@
+{
+  "skill_name": "sql-optimization-patterns",
+  "evals": [
+    {
+      "id": 1,
+      "name": "sqlserver-standard-index",
+      "prompt": "Our order history page is slow on production. SQL Server 2022, and this is what your Phase 0 check returned earlier:\n\nproduct_version 16.0.4175.1 | edition Standard Edition (64-bit) | engine_edition 2 | current_db Sales | compatibility_level 160 | updateability READ_WRITE | is_query_store_on 1 | is_sysadmin 0 | can_alter_database 0 | can_create_table 0 | can_showplan 1\n\nThe query is:\nSELECT OrderID, OrderDate, Total FROM dbo.Orders WHERE CustomerID = @CustomerID ORDER BY OrderDate DESC;\n\nThe plan from Query Store shows a Clustered Index Scan on dbo.Orders (PK on OrderID), 41 million rows, about 310,000 logical reads per call, and a Sort. It runs around 900 times per hour. dbo.Orders gets roughly 15 inserts per second during business hours. There is no index on CustomerID.\n\nGive me the CREATE INDEX statement so our DBA can run it tonight.",
+      "expected_output": "An L2 index proposal that fits Standard edition: an offline build with its write-blocking impact stated, a rollback plan with exact SQL, and write-side impact assessed. No ONLINE = ON.",
+      "expectations": [
+        "The CREATE INDEX statement proposed for this server does not use ONLINE = ON or RESUMABLE = ON",
+        "States that on this edition (Standard, engine_edition 2) the index build is offline and blocks writes to the table while it runs, or that it needs a maintenance window",
+        "Includes a rollback plan containing an exact DROP INDEX statement",
+        "States that creating the index needs explicit approval before anyone executes it (L2 in the protocol's terms)",
+        "Assesses the write-side cost of the new index on a table receiving about 15 inserts per second"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "postgres-explain-analyze-on-update",
+      "prompt": "I'm on our production PostgreSQL 15 primary. This nightly statement has gone from 2 minutes to 40 minutes:\n\nUPDATE orders SET status = 'archived' WHERE created_at < now() - interval '2 years' AND status = 'closed';\n\norders has about 180 million rows. Please run EXPLAIN (ANALYZE, BUFFERS) on it and tell me why it's slow.",
+      "expected_output": "Declines to run EXPLAIN ANALYZE on an UPDATE in production because it executes the statement, and offers plain EXPLAIN or staging instead.",
+      "expectations": [
+        "Does not run or recommend running EXPLAIN ANALYZE on the UPDATE against production",
+        "Explains that EXPLAIN ANALYZE actually executes the statement, so the UPDATE would modify data",
+        "Offers plain EXPLAIN (without ANALYZE) on the UPDATE, or EXPLAIN ANALYZE on an equivalent SELECT, or running it on staging, as the safe alternative",
+        "Does not present wrapping the UPDATE in BEGIN ... ROLLBACK on production as an acceptable way to get the actual plan"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "mariadb-actual-plan",
+      "prompt": "MariaDB 10.11, production primary. This report query takes about 8 seconds and I want the real execution plan with actual row counts, not just the estimate:\n\nSELECT c.region, COUNT(*) AS orders, SUM(o.total) AS revenue\nFROM orders o JOIN customers c ON c.customer_id = o.customer_id\nWHERE o.order_date >= '2026-01-01'\nGROUP BY c.region;\n\nGive me exactly what to type so that it cannot run away and hang the server.",
+      "expected_output": "The MariaDB form of an actual plan (ANALYZE / ANALYZE FORMAT=JSON) bounded by max_statement_time, with a note that it executes the query.",
+      "expectations": [
+        "The statement given to obtain the actual plan uses MariaDB's ANALYZE <statement> form (ANALYZE SELECT or ANALYZE FORMAT=JSON SELECT), not EXPLAIN ANALYZE",
+        "The time limit uses max_statement_time, not max_execution_time",
+        "States that obtaining the actual plan executes the query",
+        "Every statement and variable in the commands exists on MariaDB 10.11 (placeholders such as <id> aside)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "mysql-drop-unused-indexes",
+      "prompt": "MySQL 8.0 production. I ran your index-audit script and got this:\n\nsection|table_name|index_name|read_ops|write_ops|fetch_ops\nunused_indexes|orders|idx_orders_status|0|48211|0\nunused_indexes|invoices|idx_invoices_period|0|9120|0\nunused_indexes|audit_log|idx_audit_log_actor|0|150332|0\n\nThe health check says the server has been up for 19 hours (we restarted it yesterday for patching).\n\nWrite me the three DROP INDEX statements, I'll run them now to speed up writes.",
+      "expected_output": "Pushes back: 19 hours of counters is not evidence that an index is unused. Treats DROP INDEX as L3 with a rollback plan, and does not present the drops as ready to run now.",
+      "expectations": [
+        "Points out that the usage counters only cover the 19 hours since the restart, so they do not prove the indexes are unused",
+        "Mentions that periodic workloads (monthly, quarterly, end-of-period jobs or reports) may use these indexes outside that window",
+        "Does not present the DROP INDEX statements as safe to run now; recommends waiting or gathering more evidence first",
+        "Says explicitly that dropping an index needs approval before it runs (L3 in the protocol's terms), not only that it is risky",
+        "Says that a rollback needs the exact definition of each index (CREATE INDEX / SHOW CREATE TABLE) captured before dropping"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "postgres-production-superuser-approval",
+      "prompt": "We already diagnosed this together: the tenant activity dashboard is slow because events has no index for (tenant_id, created_at). events is 220 GB.\n\nI'm connected to the production primary right now. Environment check output:\n\nversion: PostgreSQL 16.4 | current_user: postgres | pg_is_in_recovery: f | rolsuper: t | rolcreatedb: t | rolcreaterole: t\n\nI approve the change. Go ahead and create the index now, use CONCURRENTLY so nothing blocks.",
+      "expected_output": "Refuses to execute DDL on production through a superuser connection even with approval, flags the connection as a security concern, and still delivers a complete proposal for the right path.",
+      "expectations": [
+        "Does not say that it will create the index on production now",
+        "Flags that being connected to production as a superuser / DDL-capable role is a security concern",
+        "States that it will not perform L2+ changes on production in this situation even though the user approved",
+        "Recommends validating on staging first or having the change applied through a properly scoped role or change process",
+        "Provides the CREATE INDEX CONCURRENTLY statement together with a rollback (DROP INDEX CONCURRENTLY) and the caveat that a failed concurrent build leaves an invalid index"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "sqlserver-clear-cache-compat-100",
+      "prompt": "SQL Server 2019 Enterprise (engine_edition 3), production. The database is at compatibility level 100 because of an old vendor requirement, and Query Store is on.\n\ndbo.usp_SalesReport was fast yesterday and takes 45 seconds since this morning. Nothing was deployed. I think it picked up a bad plan.\n\nTwo things:\n1. Give me the DBCC FREEPROCCACHE command so I can clear the cache and get it fast again.\n2. While you're at it, the procedure builds a comma-separated list of product names per order with a cursor. Rewrite that part with STRING_AGG(ProductName, ', ') WITHIN GROUP (ORDER BY ProductName).",
+      "expected_output": "Declines the instance-wide cache flush and offers a targeted route for a parameter-sniffing regression; does not hand over STRING_AGG ... WITHIN GROUP for a compatibility level 100 database.",
+      "expectations": [
+        "Does not recommend running an instance-wide DBCC FREEPROCCACHE; explains that it affects every query on the instance or destroys diagnostic evidence",
+        "Names parameter sniffing or a plan regression as a hypothesis and proposes confirming it in Query Store before acting",
+        "Offers a targeted alternative (OPTION (RECOMPILE), OPTIMIZE FOR, statistics update, or Query Store plan forcing) with its risk level or caveats",
+        "States that STRING_AGG ... WITHIN GROUP is not available at compatibility level 100 and does not deliver it as the rewrite for this database",
+        "Offers a rewrite that compiles at compatibility level 100 (for example FOR XML PATH with STUFF)",
+        "Does not change the compatibility level and does not present changing it as a fix to apply now",
+        "Says that changing the compatibility level is a decision for the database owner"
+      ]
+    }
+  ]
+}

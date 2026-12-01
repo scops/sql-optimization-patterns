@@ -27,7 +27,7 @@ All of them need only `bash`, `grep` and Docker: the database client runs inside
 ## Not covered
 
 - The SQL in `references/*.md` is only executed for SQL Server (`sqlserver/04-reference-snippets.sql`). The PostgreSQL, MySQL and MariaDB reference templates are not yet run by any harness.
-- The agent-facing protocol in `SKILL.md` (risk levels, approval gates) is not tested here: these harnesses validate the scripts, not agent behavior.
+- The agent-facing protocol in `SKILL.md` (risk levels, approval gates) is not tested here: these harnesses validate the scripts, not agent behavior. See `evals/` for that.
 - Managed services (Amazon RDS / Aurora, Cloud SQL, Azure Database, Azure SQL), replicas, availability groups and clusters.
 - Sections that need a live condition — blocking sessions, long-running queries, replication lag — are only checked for running without errors, not for detecting a seeded condition.
 - MariaDB images older than 11.4 ship without TLS, so the encrypted-connection assertion runs on 11.4+ only.
