@@ -15,8 +15,12 @@ This is not a tutorial or a library — it's an **operational protocol** that te
 ## Architecture
 
 ```
-SKILL.md                    — Protocol: phases, safety gates, risk levels, escalation, delivery
+SKILL.md                    — Protocol common to every engine: phases, safety gates, risk levels, escalation, delivery
 references/
+  engine-postgresql.md      — Per-engine guides: environment checks, safe plan capture,
+  engine-mysql.md             timeout guard, DDL locking, pre-DDL checks
+  engine-mariadb.md
+  engine-sqlserver.md
   discovery-queries.md      — Schema, index health, write pressure, co-resident queries
   explain-cheatsheet.md     — Plan node lookup, metrics, red flags
   fix-patterns.md           — N+1, pagination, subqueries, indexes, batch ops, upsert, windows
@@ -27,12 +31,13 @@ scripts/
   mariadb/                  — health-check, index-audit, security-audit, performance-review
   sqlserver/                — health-check, index-audit, security-audit, performance-review
 tests/                      — validation harnesses, one per engine (not part of the installable skill)
+evals/                      — behavior evals for the protocol (not part of the installable skill)
 ```
 
 **Three layers, each with a clear job:**
 
 1. **SKILL.md** (protocol) — When, why, and how to act. Always loaded. Controls safety and phase routing.
-2. **references/** (templates) — What to paste. Loaded per-phase. Saves tokens by avoiding regeneration of common SQL.
+2. **references/** (engine guides and templates) — The agent opens the guide for the engine it finds, and the SQL templates for the phase it is in. Nothing about SQL Server is loaded to work on PostgreSQL.
 3. **scripts/** (diagnostics) — Run as-is. Self-contained L0 read-only SQL. Labeled output sections for structured parsing.
 
 ## Installation
@@ -164,7 +169,9 @@ tests/mariadb/run-checks.sh    --image mariadb:11.4
 tests/sqlserver/run-in-docker.sh --image mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-GitHub Actions runs them on every pull request against PostgreSQL 12–18, MySQL 8.0/8.4/9, MariaDB 10.5–11.8 and SQL Server 2017–2025. See [`tests/README.md`](tests/README.md) for what is and is not covered.
+`evals/` holds the scenarios that check agent behavior against the protocol's safety rules (see [`evals/README.md`](evals/README.md)).
+
+GitHub Actions runs the harnesses on every pull request against PostgreSQL 12–18, MySQL 8.0/8.4/9, MariaDB 10.5–11.8 and SQL Server 2017–2025. See [`tests/README.md`](tests/README.md) for what is and is not covered.
 
 ## Contributing
 
