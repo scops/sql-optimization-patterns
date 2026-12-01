@@ -1,0 +1,105 @@
+name: tests
+
+# Runs every diagnostic script against disposable database containers and
+# asserts that the problems seeded by tests/<engine>/ are reported.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts pass shellcheck
+        run: shellcheck -x --severity=warning tests/lib/*.sh tests/*/*.sh
+      - name: SQL Server scripts are read-only
+        run: python3 -I tests/sqlserver/check_readonly.py scripts/sqlserver/*.sql
+
+  postgresql:
+    name: PostgreSQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["12", "13", "14", "15", "16", "17", "18"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/postgresql/run-checks.sh --image postgres:${{ matrix.version }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgresql-${{ matrix.version }}-output
+          path: tests/postgresql/output/
+
+  mysql:
+    name: MySQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["8.0", "8.4", "9"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/mysql/run-checks.sh --image mysql:${{ matrix.version }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-${{ matrix.version }}-output
+          path: tests/mysql/output/
+
+  mariadb:
+    name: MariaDB ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["10.5", "10.6", "10.11", "11.4", "11.8"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/mariadb/run-checks.sh --image mariadb:${{ matrix.version }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mariadb-${{ matrix.version }}-output
+          path: tests/mariadb/output/
+
+  sqlserver:
+    name: SQL Server ${{ matrix.version }} ${{ matrix.edition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["2017", "2019", "2022", "2025"]
+        edition: [Developer]
+        include:
+          # Standard has EngineEdition 2: no ONLINE / RESUMABLE index operations
+          - version: "2022"
+            edition: Standard
+    steps:
+      - uses: actions/checkout@v4
+      - run: >
+          tests/sqlserver/run-in-docker.sh
+          --image mcr.microsoft.com/mssql/server:${{ matrix.version }}-latest
+          --pid ${{ matrix.edition }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlserver-${{ matrix.version }}-${{ matrix.edition }}-output
+          path: tests/sqlserver/output/
