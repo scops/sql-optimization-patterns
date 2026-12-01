@@ -303,7 +303,7 @@ SELECT @idx = COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Orders
 SELECT @fk_in = COUNT(*) FROM sys.foreign_keys WHERE referenced_object_id = OBJECT_ID(N'dbo.Orders');
 SELECT 'T8_discovery' AS test, @cols AS order_columns, @idx AS order_indexes, @fk_in AS incoming_fks,
        (SELECT modify_date FROM sys.objects WHERE object_id = OBJECT_ID(N'dbo.Orders')) AS modify_date;
-IF @cols <> 5 OR @idx <> 4 OR @fk_in <> 1 RAISERROR(N'T8: discovery results unexpected', 16, 1);
+IF @cols <> 5 OR @idx <> 4 OR @fk_in <> 2 RAISERROR(N'T8: discovery results unexpected', 16, 1);
 GO
 
 SELECT 'snippets_result' AS test, 'ALL PASSED' AS result;

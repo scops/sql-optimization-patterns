@@ -254,7 +254,14 @@ GO
                JOIN sys.columns c ON c.object_id = fc.parent_object_id AND c.column_id = fc.parent_column_id
                WHERE fc.constraint_object_id = f.object_id
                ORDER BY fc.constraint_column_id
-               FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 1, '') AS fk_cols
+               FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 1, '') AS fk_cols,
+        -- Same list with each name quoted, for the generated DDL
+        STUFF((SELECT ', ' + QUOTENAME(c.name)
+               FROM sys.foreign_key_columns fc
+               JOIN sys.columns c ON c.object_id = fc.parent_object_id AND c.column_id = fc.parent_column_id
+               WHERE fc.constraint_object_id = f.object_id
+               ORDER BY fc.constraint_column_id
+               FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '') AS fk_cols_quoted
     FROM sys.foreign_keys f
     WHERE f.is_ms_shipped = 0
 ),
@@ -282,7 +289,7 @@ SELECT
      WHERE ps.object_id = fk.parent_object_id AND ps.index_id IN (0, 1)) AS child_rows,
     'CREATE INDEX ' + QUOTENAME('IX_' + OBJECT_NAME(fk.parent_object_id) + '_' + REPLACE(fk.fk_cols, ',', '_'))
         + ' ON ' + QUOTENAME(OBJECT_SCHEMA_NAME(fk.parent_object_id)) + '.' + QUOTENAME(OBJECT_NAME(fk.parent_object_id))
-        + ' (' + fk.fk_cols + ')'
+        + ' (' + fk.fk_cols_quoted + ')'
         + CASE WHEN CAST(SERVERPROPERTY('EngineEdition') AS int) IN (3, 5, 8)
                THEN ' WITH (ONLINE = ON)'
                ELSE ' -- offline build: blocks writes on this edition, schedule a window'

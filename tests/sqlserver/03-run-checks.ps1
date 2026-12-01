@@ -148,6 +148,7 @@ try {
         Expect $I '^duplicate_indexes\|dbo\|Orders\|IX_Orders_OrderDate\|IX_Orders_OrderDate_Dup\|' 'index: duplicate index (P4)'
         Expect $I '^fk_without_index\|dbo\|Orders\|FK_Orders_Customers\|CustomerID\|' 'index: FK without index (P1)'
         ExpectNot $I '^fk_without_index\|dbo\|(OrderLines|CustomerStats)\|' 'index: indexed FKs not flagged (control)'
+        Expect $I '^fk_without_index\|dbo\|OrderNotes\|.*\(\[Order ID\]\)' 'index: candidate DDL quotes column names'
         Expect $I '^missing_index_suggestions\|dbo\|Orders\|\[CustomerID\]' 'index: missing-index DMV suggestion with NAIVE warning'
 
         $conv = @($P | Where-Object { $_ -match '^(qs_)?plan_warnings\|' -and $_ -match 'Email = @Email' -and ($_.Split('|')[4] -eq '1') })
