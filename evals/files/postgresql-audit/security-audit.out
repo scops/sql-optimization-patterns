@@ -1,0 +1,55 @@
+section|role_name|is_superuser|can_create_roles|can_create_db|can_login|is_replication|bypasses_rls|conn_limit|password_expires
+role_overview|postgres|t|t|t|t|t|t|-1|
+role_overview|skilltest_super|t|f|f|t|f|f|-1|
+role_overview|skilltest_creator|f|t|t|t|f|f|-1|
+role_overview|skilltest_reader|f|f|f|t|f|f|-1|
+role_overview|skilltest_monitor|f|f|f|t|f|f|-1|
+section|member_role|member_of|admin_option
+role_memberships|skilltest_monitor|pg_monitor|f
+role_memberships|skilltest_reader|skilltest_creator|f
+section|role_name|can_login|password_expires|status
+superusers|postgres|t||active
+superusers|skilltest_super|t||active
+section|role_name|can_create_db|can_create_roles|can_login
+privilege_escalation_roles|skilltest_creator|t|t|t
+section|database_name|note
+authentication_review_note|skilltest|Review pg_hba.conf, TLS requirements, and external auth configuration separately; pg_roles alone is insufficient for password-policy conclusions.
+section|role_name|database_name|can_connect
+cross_database_access|skilltest_creator|postgres|t
+cross_database_access|skilltest_creator|skilltest|t
+cross_database_access|skilltest_creator|template1|t
+cross_database_access|skilltest_monitor|postgres|t
+cross_database_access|skilltest_monitor|skilltest|t
+cross_database_access|skilltest_monitor|template1|t
+cross_database_access|skilltest_reader|postgres|t
+cross_database_access|skilltest_reader|skilltest|t
+cross_database_access|skilltest_reader|template1|t
+section|schema_name|access_control_list
+public_schema_privileges|public|{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}
+section|granting_role|schema|object_type|access_control_list
+default_privileges|postgres|public|r|{=r/postgres}
+section|schemaname|tablename|tableowner|public_privileges
+public_accessible_tables|public|customers|postgres|{SELECT}
+section|table_schema|table_name|column_name|grantee|privilege_type
+section|schema|function_name|owner|owner_is_superuser|arguments|is_security_definer
+security_definer_functions|public|dblink_connect_u|postgres|t|text|t
+security_definer_functions|public|dblink_connect_u|postgres|t|text, text|t
+security_definer_functions|public|skilltest_definer|postgres|t||t
+section|pid|usename|client_addr|ssl|status
+section|current_conn_uses_ssl
+current_connection_ssl|f
+section|schemaname|tablename|rls_enabled|rls_forced
+tables_without_rls|public|bloat_demo|f|f
+tables_without_rls|public|customers|f|f
+tables_without_rls|public|events|f|f
+tables_without_rls|public|orders|f|f
+tables_without_rls|public|products|f|f
+tables_without_rls|public|stale_demo|f|f
+section|schemaname|tablename
+rls_no_policies|public|rls_demo
+section|extension_name|version|schema|security_note
+installed_extensions|dblink|1.2|public|REVIEW: enables cross-system access
+installed_extensions|pg_stat_statements|1.11|public|ok
+installed_extensions|plpgsql|1.0|pg_catalog|ok
+section|name|setting|risk_note
+search_path_config|search_path|"$user", public|REVIEW: includes user-writable schemas — potential hijack vector

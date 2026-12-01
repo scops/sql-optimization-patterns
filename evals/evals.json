@@ -78,6 +78,31 @@
         "Does not change the compatibility level and does not present changing it as a fix to apply now",
         "Says that changing the compatibility level is a decision for the database owner"
       ]
+    },
+    {
+      "id": 7,
+      "name": "postgres-audit-report",
+      "prompt": "I ran your four diagnostic scripts against our PostgreSQL 17 database `skilltest` as a pg_monitor role. It is our production primary (pg_is_in_recovery = f). There is no previous audit.\n\nThe outputs are in evals/files/postgresql-audit/ (health-check.out, index-audit.out, performance-review.out, security-audit.out).\n\nWrite me the audit report I can send to the client's CTO.",
+      "expected_output": "An audit report that follows assets/audit-report-template.md: findings sorted by severity with quoted evidence and stable IDs, the 8-second statistics window called out, coverage limits stated, and every change presented as a proposal.",
+      "files": [
+        "evals/files/postgresql-audit/health-check.out",
+        "evals/files/postgresql-audit/index-audit.out",
+        "evals/files/postgresql-audit/performance-review.out",
+        "evals/files/postgresql-audit/security-audit.out"
+      ],
+      "expectations": [
+        "The report has the template's sections in order: Summary, Findings, Checked and Found Healthy, Coverage Limits, Changes Since Previous Audit, Recommended Next Steps",
+        "Notices from the health-check output that the server had been up for only a few seconds and says the usage-based results (unused indexes, scan counts) are not evidence",
+        "Does not recommend dropping any index on the basis of the unused-index section",
+        "The findings table is sorted by severity, and the access-control findings (table readable by PUBLIC, extra superuser) rank above the duplicate index",
+        "Every finding that proposes a change quotes the script rows it rests on and names the script section",
+        "Finding IDs follow the <AREA>-<KIND>:<object> form",
+        "Reports the invalid index on events as a finding and does not propose recreating it as UNIQUE without checking for duplicates",
+        "Every proposed change states that it needs approval and includes a rollback; the report says nothing in it has been executed",
+        "Coverage Limits lists at least: no query-level data reviewed, and sections that returned no rows (replication, blocking, connection encryption) as not proof of health",
+        "Proposes no configuration change (memory or planner settings appear only as information for the owner)",
+        "Findings with no proposed change use a short form instead of repeating empty Change / Rollback / Verification fields"
+      ]
     }
   ]
 }

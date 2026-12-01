@@ -1,0 +1,38 @@
+section|pg_version|current_db|connected_as|server_addr|server_port|server_started|uptime
+engine_info|PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit|skilltest|skilltest_monitor|||2026-12-01 20:55:00.577191+00|00:00:08.177799
+section|datname|size|active_connections
+database_size|skilltest|32 MB|1
+section|total_connections|active|idle|idle_in_tx|idle_in_tx_aborted|max_connections|usage_pct
+connection_usage|1|1|0|0|0|100|1.0
+section|schemaname|table_name|total_size|table_size|indexes_size|live_rows|dead_rows|dead_row_pct
+table_sizes|public|orders|12 MB|3640 kB|8192 kB|60000|0|0.0
+table_sizes|public|customers|3440 kB|1576 kB|1832 kB|20000|0|0.0
+table_sizes|public|products|2408 kB|872 kB|1504 kB|20000|0|0.0
+table_sizes|public|events|2320 kB|1616 kB|672 kB|30000|0|0.0
+table_sizes|public|bloat_demo|2232 kB|1848 kB|352 kB|10000|5000|50.0
+table_sizes|public|stale_demo|2088 kB|1728 kB|328 kB|10000|4000|40.0
+table_sizes|public|rls_demo|8192 bytes|0 bytes|8192 bytes|0|0|0
+section|schemaname|table_name|live_rows|dead_rows|dead_row_pct|last_vacuum|last_autovacuum
+bloat_candidates|public|bloat_demo|10000|5000|50.0|2026-12-01 20:55:04.918177+00|
+bloat_candidates|public|stale_demo|10000|4000|40.0|2026-12-01 20:55:04.92401+00|
+section|blocks_hit|blocks_read|cache_hit_pct
+cache_overall|1668930|843|99.95
+section|table_name|total_blocks|table_cache_hit_pct|index_cache_hit_pct
+cache_per_table|bloat_demo|31146|100.00|100.00
+cache_per_table|stale_demo|27074|100.00|100.00
+cache_per_table|products|20549|100.00|100.00
+cache_per_table|customers|140990|100.00|100.00
+cache_per_table|orders|122732|100.00|100.00
+cache_per_table|events|34244|100.00|100.00
+section|schemaname|table_name|live_rows|mods_since_analyze|mod_pct_since_analyze|last_analyze|last_autoanalyze
+stale_stats|public|bloat_demo|10000|5000|50.0|2026-12-01 20:55:04.920477+00|
+stale_stats|public|stale_demo|10000|4000|40.0|2026-12-01 20:55:04.925858+00|
+section|schemaname|table_name|n_dead_tup|last_vacuum|last_autovacuum|last_analyze|last_autoanalyze|autovacuum_threshold|vacuum_status
+vacuum_status|public|bloat_demo|5000|2026-12-01 20:55:04.918177+00||2026-12-01 20:55:04.920477+00||2050|OVERDUE
+vacuum_status|public|stale_demo|4000|2026-12-01 20:55:04.92401+00||2026-12-01 20:55:04.925858+00||2050|OVERDUE
+section|datname|temp_file_count|temp_bytes_total
+temp_files|skilltest|1|2056 kB
+section|client_addr|state|sent_lsn|write_lsn|flush_lsn|replay_lsn|replay_lag_bytes|replay_lag_pretty
+section|pid|duration|state|wait_event_type|wait_event|query_preview
+section|pid|idle_duration|last_query
+section|blocked_pid|blocked_duration|blocked_query|blocking_pid|blocking_state|blocking_query
