@@ -89,6 +89,7 @@ The engine guide classifies the actions that only exist on that engine (plan for
 
 **Hard rules:**
 - If you cannot classify an action's risk level, stop and ask.
+- **Say the approval requirement out loud.** Handing over an L2+ statement — even when someone else will run it — without stating that it needs approval first reads as "safe to run". Every L2+ statement you write is a proposal: say so next to it.
 - **An "actual plan" executes the statement.** `EXPLAIN ANALYZE` (PostgreSQL, MySQL), `ANALYZE <statement>` (MariaDB) and `SET STATISTICS XML ON` (SQL Server) all run the query to measure it. On an INSERT, UPDATE or DELETE that means the data is modified. Use them on SELECT only; for DML use the plain estimated plan, or test on staging.
 - **Never modify diagnostic scripts before execution.** The scripts in `scripts/` are validated L0 artifacts. If a script needs adaptation, copy and present the modified version for user approval before running — do not alter and execute in one step.
 - **SQL Server: `ONLINE = ON` and `RESUMABLE = ON` may only be proposed when `engine_edition` is 3, 5 or 8.** On Standard and Express, index builds are offline and block writes. Also on SQL Server, there is no per-statement timeout on the server: the client timeout is the only real limit. Details in the engine guide.
@@ -334,6 +335,8 @@ CURRENT PLAN (summary):
 
 PROPOSED FIX:
   Risk Level: [L0-L4]
+  Approval: [L2+: state that nothing runs until the user approves, and who has to approve;
+             L3-L4: also the rollback plan / backup confirmation that approval depends on]
   Change: [exact SQL or code change]
   Expected Impact: [what changes in the plan]
   Write Overhead: [if applicable]
@@ -372,6 +375,7 @@ TOP QUERIES BY IMPACT:
 
 RECOMMENDATIONS (prioritized):
   1. [change] — Risk: LX — Expected gain: X%
+     Approval: [required before execution for L2+]
      Co-Query Impact: [assessment]
      Rollback: [command]
   2. ...
