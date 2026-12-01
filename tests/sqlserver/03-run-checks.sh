@@ -10,8 +10,14 @@
 #
 # Usage:   tests/sqlserver/03-run-checks.sh [--keep-db] [--server <name>]
 # Env:     SQLCMD=/path/to/sqlcmd (default: sqlcmd, then sqlcmd.exe for WSL)
-# Auth:    Windows/integrated authentication (-E), sqlcmd -C (trust the local
-#          dev certificate — never use -C against a shared or production server).
+#          SQLCMD_AUTH=authentication arguments (default: -E). For SQL
+#          authentication use "-U <login>" and export SQLCMDPASSWORD.
+# Auth:    Windows/integrated authentication (-E) by default, sqlcmd -C (trust
+#          the local dev certificate — never use -C against a shared or
+#          production server).
+#
+# To run against a disposable container instead of a local instance, use
+# run-in-docker.sh, which starts SQL Server and then calls this script.
 #
 # Cleanup is guaranteed by a trap: skilltest_ logins are ALWAYS dropped, even
 # when tests fail or the run is interrupted; the database is dropped too unless
@@ -55,8 +61,10 @@ INTERRUPTED=0
 pass() { echo "  PASS  $*"; PASSES=$((PASSES + 1)); }
 fail() { echo "  FAIL  $*"; FAILS=$((FAILS + 1)); }
 
-sql()    { "$SQLCMD" -S "$SERVER" -E -C "$@"; }                                   # default context
-sqldb()  { "$SQLCMD" -S "$SERVER" -E -C -d SkillTest "$@"; }                      # SkillTest only
+# shellcheck disable=SC2086  # SQLCMD_AUTH is a list of arguments
+sql()    { "$SQLCMD" -S "$SERVER" ${SQLCMD_AUTH:--E} -C "$@"; }                   # default context
+# shellcheck disable=SC2086
+sqldb()  { "$SQLCMD" -S "$SERVER" ${SQLCMD_AUTH:--E} -C -d SkillTest "$@"; }      # SkillTest only
 scalar() { sqldb -W -h -1 -Q "SET NOCOUNT ON; $1" 2>&1 | tr -d '\r' | grep -v '^$' | head -1; }
 
 cleanup() {
