@@ -19,3 +19,6 @@ Thumbs.db
 .mcp.json
 .claude/
 .serena/
+
+# Test outputs (contain local host/login names)
+tests/sqlserver/output/

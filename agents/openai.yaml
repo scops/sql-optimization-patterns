@@ -1,6 +1,6 @@
 interface:
   display_name: "SQL Optimization Patterns"
-  short_description: "Safe SQL diagnosis, EXPLAIN analysis, index and rewrite recommendations, and database health or security reviews for PostgreSQL, MySQL, and MariaDB."
+  short_description: "Safe SQL diagnosis, EXPLAIN analysis, index and rewrite recommendations, and database health or security reviews for PostgreSQL, MySQL, MariaDB, and SQL Server."
   default_prompt: "Use $sql-optimization-patterns to diagnose this SQL issue and propose the safest fix."
 
 policy:
