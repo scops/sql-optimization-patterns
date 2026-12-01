@@ -121,18 +121,33 @@ ORDER BY name;
 -- ---------------------------------------------------------------------------
 -- 5. CHECKPOINT & WAL ACTIVITY
 -- ---------------------------------------------------------------------------
+-- Checkpoint counters moved from pg_stat_bgwriter to pg_stat_checkpointer in
+-- PostgreSQL 17. A statement that names a missing relation fails to parse, so
+-- the version-specific part is passed as text to query_to_xml(), which keeps
+-- this section a single read-only statement on every supported version.
 SELECT
     'checkpoint_activity' AS section,
-    num_timed AS checkpoints_timed,
-    num_requested AS checkpoints_requested,
-    CASE WHEN num_timed + num_requested > 0
-         THEN ROUND(100.0 * num_requested / (num_timed + num_requested), 1)
+    cp.num_timed AS checkpoints_timed,
+    cp.num_requested AS checkpoints_requested,
+    CASE WHEN cp.num_timed + cp.num_requested > 0
+         THEN ROUND(100.0 * cp.num_requested / (cp.num_timed + cp.num_requested), 1)
          ELSE 0 END AS requested_pct,
-    pg_size_pretty(buffers_written * 8192) AS buffers_at_checkpoint,
-    pg_size_pretty(buffers_clean * 8192) AS buffers_cleaned,
-    maxwritten_clean AS bgwriter_stops,
-    pg_size_pretty(buffers_alloc * 8192) AS buffers_allocated
-FROM pg_stat_checkpointer
-CROSS JOIN pg_stat_bgwriter;
+    pg_size_pretty(cp.buffers_written * 8192) AS buffers_at_checkpoint,
+    pg_size_pretty(bg.buffers_clean * 8192) AS buffers_cleaned,
+    bg.maxwritten_clean AS bgwriter_stops,
+    pg_size_pretty(bg.buffers_alloc * 8192) AS buffers_allocated
+FROM (
+    SELECT
+        (xpath('/row/num_timed/text()', x))[1]::text::bigint AS num_timed,
+        (xpath('/row/num_requested/text()', x))[1]::text::bigint AS num_requested,
+        (xpath('/row/buffers_written/text()', x))[1]::text::bigint AS buffers_written
+    FROM query_to_xml(
+        CASE WHEN current_setting('server_version_num')::int >= 170000
+             THEN 'SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer'
+             ELSE 'SELECT checkpoints_timed AS num_timed, checkpoints_req AS num_requested, '
+                  || 'buffers_checkpoint AS buffers_written FROM pg_stat_bgwriter'
+        END, false, true, '') AS x
+) AS cp
+CROSS JOIN pg_stat_bgwriter AS bg;
 -- High checkpoints_requested % = max_wal_size may be too small
 -- High buffers_allocated relative to cache size may indicate cache churn.
