@@ -195,6 +195,7 @@ SELECT
     SUM_ROWS_SENT AS rows_sent
 FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME = DATABASE()
+  AND DIGEST_TEXT NOT LIKE '%? AS `section`%'  -- exclude this skill's own diagnostic queries
   AND (SUM_NO_INDEX_USED > 0 OR SUM_NO_GOOD_INDEX_USED > 0)
 ORDER BY SUM_NO_INDEX_USED DESC
 LIMIT 15;
