@@ -213,7 +213,8 @@ GO
 -- 7. STATISTICS FRESHNESS
 -- ---------------------------------------------------------------------------
 -- Statistics with many modifications since last update (>20% of rows, >1000 mods)
--- or never updated. UPDATE STATISTICS is NOT L0 (see SKILL.md).
+-- or never updated on a table with more than 1000 rows (statistics that were
+-- never built on tiny tables are noise). UPDATE STATISTICS is NOT L0 (see SKILL.md).
 SELECT
     'stale_stats' AS section,
     SCHEMA_NAME(o.schema_id) AS schema_name,
@@ -231,7 +232,9 @@ FROM sys.stats s
 JOIN sys.objects o ON o.object_id = s.object_id
 OUTER APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) sp
 WHERE o.type = 'U' AND o.is_ms_shipped = 0
-  AND (sp.last_updated IS NULL
+  AND ((sp.last_updated IS NULL
+        AND (SELECT SUM(ps.row_count) FROM sys.dm_db_partition_stats ps
+             WHERE ps.object_id = o.object_id AND ps.index_id IN (0, 1)) > 1000)
        OR (sp.modification_counter > 1000
            AND sp.modification_counter > 0.2 * sp.rows))
 ORDER BY sp.modification_counter DESC;

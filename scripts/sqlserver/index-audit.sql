@@ -335,6 +335,7 @@ GO
 -- ---------------------------------------------------------------------------
 -- 9. HEAPS (tables without a clustered index)
 -- ---------------------------------------------------------------------------
+-- Empty heaps (for example staging tables between loads) are not listed.
 SELECT
     'heaps' AS section,
     SCHEMA_NAME(o.schema_id) AS schema_name,
@@ -351,6 +352,8 @@ JOIN sys.indexes i ON i.object_id = o.object_id AND i.index_id = 0
 LEFT JOIN sys.dm_db_index_usage_stats us
        ON us.database_id = DB_ID() AND us.object_id = o.object_id AND us.index_id = 0
 WHERE o.type = 'U' AND o.is_ms_shipped = 0
+  AND EXISTS (SELECT 1 FROM sys.dm_db_partition_stats ps
+              WHERE ps.object_id = o.object_id AND ps.index_id = 0 AND ps.row_count > 0)
 ORDER BY row_count DESC;
 GO
 
