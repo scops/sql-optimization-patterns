@@ -26,8 +26,7 @@ scripts/
   mysql/                    — health-check, index-audit, security-audit, performance-review
   mariadb/                  — health-check, index-audit, security-audit, performance-review
   sqlserver/                — health-check, index-audit, security-audit, performance-review
-tests/
-  sqlserver/                — local validation harness (not part of the installable skill)
+tests/                      — validation harnesses, one per engine (not part of the installable skill)
 ```
 
 **Three layers, each with a clear job:**
@@ -105,7 +104,6 @@ All scripts are **L0 (read-only)** — they never modify data. They require a ro
 SQL Server notes:
 - Sections are separated by `GO`, so a section that fails (permissions, version, Azure) does not abort the rest. `GO` is understood by sqlcmd and SSMS, not by drivers: through an MCP tool or a driver, send each batch between `GO` lines separately.
 - `sqlcmd -C` trusts the server certificate without validating it. Use it only against a local development instance; elsewhere configure a trusted certificate.
-- `tests/sqlserver/` contains the harness used to validate the scripts on a throwaway local database (see its README).
 
 ## Safety Model
 
@@ -152,6 +150,21 @@ If [Google's MCP Toolbox for Databases](https://googleapis.github.io/genai-toolb
 | SQL Server | 4 scripts | Full coverage | 2016+ (Query Store); Azure SQL Database / Managed Instance where noted |
 
 MariaDB has dedicated scripts — do not use MySQL scripts against MariaDB or vice versa. The SQL Server scripts do not target Azure Synapse or Microsoft Fabric.
+
+On MariaDB, `performance_schema` and `userstat` are both OFF by default; the sections that read query digests, index usage and table statistics return no rows until the server runs with `performance_schema=ON` and `userstat=1`.
+
+## Testing
+
+Every diagnostic script is exercised by a harness under `tests/` that seeds a throwaway database with known problems, runs the scripts through a read-only account, and asserts that each problem is reported (and that healthy objects are not). The harnesses only need Docker:
+
+```bash
+tests/postgresql/run-checks.sh --image postgres:17
+tests/mysql/run-checks.sh      --image mysql:8.4
+tests/mariadb/run-checks.sh    --image mariadb:11.4
+tests/sqlserver/run-in-docker.sh --image mcr.microsoft.com/mssql/server:2022-latest
+```
+
+GitHub Actions runs them on every pull request against PostgreSQL 12–18, MySQL 8.0/8.4/9, MariaDB 10.5–11.8 and SQL Server 2017–2025. See [`tests/README.md`](tests/README.md) for what is and is not covered.
 
 ## Contributing
 
