@@ -95,7 +95,7 @@ SELECT
 FROM information_schema.tables
 WHERE table_schema = DATABASE()
   AND table_type = 'BASE TABLE'
-  AND data_free > 1048576
+  AND data_free > 10485760         -- >10MB free: InnoDB preallocates ~4MB per table
   AND data_length > 0
   AND (100.0 * data_free / data_length) > 20
 ORDER BY data_free DESC;
